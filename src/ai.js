@@ -150,7 +150,7 @@ function advicePrompt(visit, result, lang) {
   const lines = result.classifications.map((c) => `- ${c.name} (${c.severity}): actions: ${c.actions.join('; ')}`).join('\n');
   return `You are helping a community health worker in Nigeria explain a sick child's visit to the caregiver.
 Write in ${LANGUAGES[lang]}, at a primary-school reading level, warm and respectful, in short lines a worker can read aloud.
-Write EVERYTHING in ${LANGUAGES[lang]}, including the list of reasons to come back. Keep every action and the follow-up day; do not drop or change any. Translate 'safe remedy' as a safe home remedy such as warm drinks or breastfeeding, never herbs or traditional medicine. Say only what the classifications say; do not add facts about the child. Use ONLY the classifications and actions below. Do not add any diagnosis, drug name, or dose that is not listed. Do not contradict a referral.
+Write EVERYTHING in ${LANGUAGES[lang]}, including the list of reasons to come back. Translate every action into that language, keeping its meaning; do not drop any. If several follow-up days are listed, say the earliest one once. Translate 'safe remedy' as a safe home remedy such as warm drinks or breastfeeding, never herbs or traditional medicine. Say only what the classifications say; do not add facts about the child. Use ONLY the classifications and actions below. Do not add any diagnosis, drug name, or dose that is not listed. Do not contradict a referral.
 Do not state the child's age.
 Classifications:
 ${lines}

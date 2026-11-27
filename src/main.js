@@ -267,9 +267,12 @@ async function runAdvice(lang) {
     if (e.code === 'offline') {
       store.enqueue({ visitId: current.id, lang });
       current.advice[lang] = { lang, queued: true, text: '' };
-      st.textContent = 'Offline: queued. Showing English (on-device) now.';
-      if (!current.advice.en && aiState.deviceStatus !== 'unavailable') {
-        try { current.advice.en = await caregiverAdvice(current, current.result, 'en'); } catch { /* ignore */ }
+      st.textContent = 'Offline: queued. It will be sent when the network returns.';
+      if (!current.advice.en && aiState.deviceStatus === 'available') {
+        try {
+          const en = await caregiverAdvice(current, current.result, 'en');
+          if (en.source === 'on_device') { current.advice.en = en; st.textContent = 'Offline: queued. English advice written on-device meanwhile.'; }
+        } catch { /* ignore */ }
       }
       store.saveVisit(current);
     } else if (e.code === 'no-cloud') {

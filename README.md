@@ -20,7 +20,7 @@ All AI calls go through the Firebase AI Logic Web SDK (`firebase/ai`) — see [`
 | --- | --- | --- |
 | Note → suggested findings | `PREFER_ON_DEVICE` (Gemini Nano via Chrome's Prompt API), cloud fallback | Patient details stay on the device, it is free, and it works with no signal. Output is constrained by a JSON schema (`responseConstraint` on-device, `responseJsonSchema` in the cloud) and sanitised against an allow-list before it is shown. Nothing is applied until the worker ticks it. |
 | Caregiver advice in English | `PREFER_ON_DEVICE`, cloud fallback | Same reasons. |
-| Caregiver advice in Pidgin, Hausa, Yoruba, Igbo | `ONLY_IN_CLOUD` | The on-device model targets a small set of languages, so local-language output is routed to a cloud Gemini model. **If the device is offline, the request is queued and sent automatically when the network returns**, and English advice is produced on-device immediately. |
+| Caregiver advice in Pidgin, Hausa, Yoruba, Igbo | `ONLY_IN_CLOUD` | The on-device model targets a small set of languages, so local-language output is routed to a cloud Gemini model. **If the device is offline, the request is queued and sent automatically when the network returns**; where Gemini Nano is ready, English advice is written on-device meanwhile. |
 
 Each answer shows a badge from `response.inferenceSource` (`on_device` / `in_cloud`) so the worker — and judges — can see which engine answered.
 

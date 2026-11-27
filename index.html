@@ -79,7 +79,7 @@
         <ul>
           <li><b>Note to findings</b> runs on-device with Gemini Nano in Chrome when available (private, free, works with no network) and falls back to the cloud when it is not. Output is constrained to a JSON schema and shown as suggestions for the worker to confirm.</li>
           <li><b>Caregiver advice in English</b> runs on-device first.</li>
-          <li><b>Advice in Pidgin, Hausa, Yoruba or Igbo</b> is routed to a cloud Gemini model, because the on-device model targets a small set of languages. Offline, the request is queued and sent when the network returns, and English advice is shown immediately.</li>
+          <li><b>Advice in Pidgin, Hausa, Yoruba or Igbo</b> is routed to a cloud Gemini model, because the on-device model targets a small set of languages. Offline, the request is queued and sent when the network returns; where the on-device model is ready, English advice is written on-device meanwhile.</li>
           <li>The status chips show which engine answered each request.</li>
         </ul>
         <p><strong>Privacy.</strong> Visits are stored only on this device. No names or phone numbers are collected.</p>
