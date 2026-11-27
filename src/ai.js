@@ -27,18 +27,23 @@ export const FINDING_KEYS = {
   fever: 'boolean', feverDays: 'number', stiffNeck: 'boolean', oedema: 'boolean', muac: 'number', ageMonths: 'number',
 };
 
+// Every key is required but nullable: the model must consider each sign and return null when the note is silent.
 const EXTRACT_SCHEMA = {
   type: 'object',
-  properties: Object.fromEntries(Object.entries(FINDING_KEYS).map(([k, t]) => [k, { type: t === 'boolean' ? 'boolean' : 'number' }])),
+  properties: Object.fromEntries(Object.entries(FINDING_KEYS).map(([k, t]) => [k, { type: [t === 'boolean' ? 'boolean' : 'number', 'null'] }])),
+  required: Object.keys(FINDING_KEYS),
 };
 
 const EXTRACT_SYSTEM = `You help a Nigerian community health worker fill an IMCI (WHO Integrated Management of Childhood Illness) form.
-Read the worker's note (English or Nigerian Pidgin) and return ONLY a JSON object with the keys you can support from the note.
-Never guess. Omit any key the note does not clearly mention. Use true only when a sign is clearly present, false only when clearly absent.
+Read the worker's note (English or Nigerian Pidgin) and return ONLY a JSON object with every key below.
+Never guess. Use null for any key the note does not clearly mention. Use true only when a sign is clearly present, false only when clearly absent.
 Keys: unableToDrink (cannot drink or breastfeed), vomitsEverything, convulsionsHistory (fits/convulsions during this illness), lethargic (abnormally sleepy or unconscious), convulsingNow,
 cough, coughDays, respRate (breaths per minute, only if a number is given), chestIndrawing, stridor,
 diarrhoea (loose stools, "running stomach", "purging"), diarrhoeaDays, bloodInStool, restless (irritable), sunkenEyes,
-fever ("hot body", "high temperature"), feverDays, stiffNeck, oedema (swelling of both feet), muac (mid-upper arm circumference in mm; convert cm to mm), ageMonths (convert years to months).`;
+fever ("hot body", "high temperature"), feverDays, stiffNeck, oedema (swelling of both feet), muac (mid-upper arm circumference in mm; convert cm to mm), ageMonths (convert years to months).
+Fill EVERY key the note supports, not just one; use null for the rest.
+Example note: "Pikin na 2 years, hot body 3 days, dey cough, breathing 44 per minute, running stomach 2 days with blood, MUAC 12.1 cm"
+Example output (keys not shown are null): {"ageMonths":24,"fever":true,"feverDays":3,"cough":true,"respRate":44,"diarrhoea":true,"diarrhoeaDays":2,"bloodInStool":true,"muac":121}`;
 
 export async function initAI() {
   let cfg = null;
@@ -145,8 +150,8 @@ function advicePrompt(visit, result, lang) {
   const lines = result.classifications.map((c) => `- ${c.name} (${c.severity}): actions: ${c.actions.join('; ')}`).join('\n');
   return `You are helping a community health worker in Nigeria explain a sick child's visit to the caregiver.
 Write in ${LANGUAGES[lang]}, at a primary-school reading level, warm and respectful, in short lines a worker can read aloud.
-Use ONLY the classifications and actions below. Do not add any diagnosis, drug name, or dose that is not listed. Do not contradict a referral.
-Child age: ${visit.ageMonths} months.
+Write EVERYTHING in ${LANGUAGES[lang]}, including the list of reasons to come back. Keep every action and the follow-up day; do not drop or change any. Translate 'safe remedy' as a safe home remedy such as warm drinks or breastfeeding, never herbs or traditional medicine. Say only what the classifications say; do not add facts about the child. Use ONLY the classifications and actions below. Do not add any diagnosis, drug name, or dose that is not listed. Do not contradict a referral.
+Do not state the child's age.
 Classifications:
 ${lines}
 Structure:
