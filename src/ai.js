@@ -15,6 +15,7 @@ export const state = {
   deviceReady: false,
   cloudModel: 'gemini-3.5-flash-lite',
   routeLocalLanguagesToCloud: true,
+  appCheck: false,
 };
 
 let app, ai, extractModel, adviceDeviceModel, adviceCloudModel;
@@ -50,18 +51,25 @@ export async function initAI() {
     localStorage.setItem('ndu.config', JSON.stringify(cfg));
     app = initializeApp(cfg.firebase);
     state.cloudConfigured = true;
-    if (cfg.appCheckDebug) self.FIREBASE_APPCHECK_DEBUG_TOKEN = cfg.appCheckDebug === true ? true : cfg.appCheckDebug;
-    if (cfg.recaptchaEnterpriseSiteKey) {
-      initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(cfg.recaptchaEnterpriseSiteKey), isTokenAutoRefreshEnabled: true });
-    }
+    // Remote Config first (it does not need App Check), so a site key can be delivered there too.
+    let rcSiteKey = '';
     try {
       const rc = getRemoteConfig(app);
       rc.settings.minimumFetchIntervalMillis = 3600000;
-      rc.defaultConfig = { cloud_model: state.cloudModel, route_local_languages_to_cloud: true };
+      rc.defaultConfig = { cloud_model: state.cloudModel, route_local_languages_to_cloud: true, app_check_site_key: '' };
       await Promise.race([fetchAndActivate(rc), new Promise((r) => setTimeout(r, 2500))]);
       state.cloudModel = getValue(rc, 'cloud_model').asString() || state.cloudModel;
       state.routeLocalLanguagesToCloud = getValue(rc, 'route_local_languages_to_cloud').asBoolean();
+      rcSiteKey = getValue(rc, 'app_check_site_key').asString();
     } catch { /* Remote Config is optional */ }
+    // App Check is optional until a reCAPTCHA Enterprise site key exists (config.json or Remote Config).
+    // Once Firebase enforces App Check for AI Logic, a site key is required for cloud calls.
+    const siteKey = cfg.recaptchaEnterpriseSiteKey || rcSiteKey;
+    if (cfg.appCheckDebug) self.FIREBASE_APPCHECK_DEBUG_TOKEN = cfg.appCheckDebug === true ? true : cfg.appCheckDebug;
+    if (siteKey) {
+      initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true });
+      state.appCheck = true;
+    }
   } else {
     // No Firebase project configured: the SDK still runs Gemini Nano on-device through the Prompt API.
     app = initializeApp(PLACEHOLDER);

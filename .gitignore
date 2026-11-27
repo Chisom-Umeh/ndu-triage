@@ -4,3 +4,4 @@ deploy/worker.js
 deploy/deploy-code.js
 deploy/firebase-web-config.json
 .env*
+public/config.json

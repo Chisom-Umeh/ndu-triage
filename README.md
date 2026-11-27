@@ -26,40 +26,78 @@ Each answer shows a badge from `response.inferenceSource` (`on_device` / `in_clo
 
 Other Firebase products:
 
-- **App Check** (reCAPTCHA Enterprise provider) protects the Gemini API; the debug provider can be switched on for local testing.
-- **Remote Config** sets the cloud model name and whether local languages are routed to the cloud, so these can change without a redeploy.
+- **App Check** (reCAPTCHA Enterprise provider) is started whenever a site key is supplied in the config or Remote Config, and the debug provider can be switched on for local testing. See Setup step 4.
+- **Remote Config** can change the cloud model name, the language routing, and the App Check site key without a redeploy. In-code defaults apply when no parameters are set.
 
 When no Firebase project is configured, the app still runs: the SDK is initialised in `ONLY_ON_DEVICE` mode, and the IMCI rules work fully without any AI.
 
-## Run locally
+## Setup
 
-Requirements: Node 20+, Chrome desktop 139+ for on-device inference.
+### 1. Run locally (no Firebase needed)
+
+Requirements: Node.js 20+ and Chrome desktop 139+ (for on-device inference).
 
 ```bash
+git clone https://github.com/Chisom-Umeh/ndu-triage.git
+cd ndu-triage
 npm install
-npm test          # IMCI rule tests
+npm test          # IMCI rule tests (node:test)
 npm run dev       # http://localhost:5173
 ```
 
-For on-device inference enable `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`, restart Chrome, then tap **On-device AI: tap to download** in the app header (the download needs a user gesture).
+Without a Firebase config the app runs in on-device-only mode, and the IMCI rules work fully without AI.
 
-### Connect a Firebase project (cloud fallback + local languages)
+### 2. Turn on on-device inference (Gemini Nano in Chrome)
 
-1. Create a Firebase project, open **AI Services → AI Logic → Get started**, choose the **Gemini Developer API**.
-2. Register a Web app and copy its config. Register the app with **App Check** (reCAPTCHA Enterprise) and keep App Check enforced for AI Logic.
-3. Copy `deploy/firebase-web-config.example.json` to `deploy/firebase-web-config.json` and fill it in. For local development you can serve the same JSON at `public/config.json` and add `"appCheckDebug": true`, then register the debug token printed in the console.
-4. (Optional) In Remote Config, add `cloud_model` (string) and `route_local_languages_to_cloud` (boolean).
+1. Open `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`, set it to **Enabled**, and restart Chrome.
+2. In Ndu, tap **On-device AI: tap to download** in the header. Chrome needs a user gesture to start the first download, which can take several minutes.
+3. When the chip says **On-device AI ready**, note extraction and English advice run locally.
 
-## Deploy (Cloudflare Workers, free)
+### 3. Connect Firebase AI Logic (cloud fallback and local-language advice)
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a project (the Spark plan is enough).
+2. Go to **AI Services → AI Logic → Get started** and choose the **Gemini Developer API**. Finish the workflow so the API is enabled.
+3. Under **Project settings → General → Your apps**, add a **Web app** and copy its config object.
+4. Make the config available to the app:
+   - **Local development:** create `public/config.json`:
+     ```json
+     { "firebase": { "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." } }
+     ```
+   - **Deployment:** put the same JSON in `deploy/firebase-web-config.json` (see `deploy/firebase-web-config.example.json`). It is served at `/config.json`.
+
+   Firebase web config values are public identifiers, not secrets.
+
+### 4. App Check (optional in code, needed when enforced)
+
+Ndu starts App Check only when a reCAPTCHA Enterprise site key is supplied, either as `recaptchaEnterpriseSiteKey` in the config JSON or as the Remote Config parameter `app_check_site_key`. Without a key it skips App Check.
+
+Firebase enforces App Check for AI Logic by default, so with enforcement on, cloud requests without a valid token are rejected. To set it up:
+
+1. Create a reCAPTCHA Enterprise key for your domain (Google Cloud console → Security → reCAPTCHA).
+2. In Firebase, go to **App Check → Apps**, register the web app with the **reCAPTCHA Enterprise** provider and that key, and keep App Check enforced for **Firebase AI Logic**.
+3. Add the key to your config: `"recaptchaEnterpriseSiteKey": "..."`.
+4. For localhost, add `"appCheckDebug": true` to `public/config.json`, reload, copy the debug token printed in the console, and register it under **App Check → Apps → Manage debug tokens**. Never commit debug tokens.
+
+### 5. Remote Config (optional)
+
+The app reads these parameters, with in-code defaults:
+
+| Parameter | Type | Default |
+| --- | --- | --- |
+| `cloud_model` | string | `gemini-3.5-flash-lite` |
+| `route_local_languages_to_cloud` | boolean | `true` |
+| `app_check_site_key` | string | empty |
+
+### 6. Deploy (Cloudflare Workers, free)
 
 ```bash
 npm run build
-node deploy/bundle-worker.mjs                 # dist/ -> deploy/worker.js
+node deploy/bundle-worker.mjs        # dist/ -> deploy/worker.js (single Worker module)
 npx wrangler deploy deploy/worker.js --name ndu-triage --compatibility-date 2026-11-01 \
   --var FIREBASE_WEB_CONFIG:"$(cat deploy/firebase-web-config.json)"
 ```
 
-The Worker serves the app and returns the Firebase web config at `/config.json` (Firebase web config values are public identifiers, not secrets; access is protected by App Check).
+The Worker serves the app and returns `FIREBASE_WEB_CONFIG` at `/config.json`.
 
 ## Project structure
 
