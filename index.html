@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f3d2e" />
+  <meta name="description" content="Ndu: an offline-first IMCI triage co-pilot for community health workers. Deterministic WHO rules, with on-device and cloud AI through Firebase AI Logic." />
+  <title>Ndu · Offline IMCI co-pilot</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="/icon.svg" alt="" width="36" height="36" />
+      <div><h1>Ndu</h1><p>Offline IMCI co-pilot for community health workers</p></div>
+    </div>
+    <div class="chips" id="chips" aria-live="polite"></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="visit">New visit</button>
+    <button role="tab" class="tab" data-tab="history">Visits <span id="visit-count" class="count"></span></button>
+    <button role="tab" class="tab" data-tab="about">How it works</button>
+  </nav>
+
+  <main>
+    <section id="tab-visit" class="tabpane">
+      <div class="card">
+        <div class="card-head"><span class="step">1</span><h2>Child</h2><span class="muted" id="visit-code"></span></div>
+        <div class="grid3">
+          <label>Age (months)<input id="ageMonths" type="number" min="0" max="59" inputmode="numeric" placeholder="e.g. 18" /></label>
+          <label>Sex<select id="sex"><option value="">Not recorded</option><option>Female</option><option>Male</option></select></label>
+          <label>Weight (kg, optional)<input id="weight" type="number" step="0.1" min="0" inputmode="decimal" /></label>
+        </div>
+        <p class="hint" id="age-hint">Covers children aged 2 months up to 5 years.</p>
+      </div>
+
+      <div class="card ai-card">
+        <div class="card-head"><span class="step">2</span><h2>Quick note <span class="tag">AI assist</span></h2></div>
+        <p class="hint">Type what the caregiver told you, in English or Pidgin. Ndu suggests findings; nothing is applied until you confirm.</p>
+        <textarea id="note" rows="3" placeholder="e.g. Pikin na 2 years, hot body since 3 days, dey cough, e no fit drink well, running stomach 2 days"></textarea>
+        <div class="row">
+          <button id="btn-extract" class="btn primary">Suggest findings</button>
+          <button id="btn-sample" class="btn ghost">Use a sample note</button>
+          <span id="extract-status" class="status"></span>
+        </div>
+        <div id="suggestions" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="step">3</span><h2>Assess</h2></div>
+        <div id="assess"></div>
+      </div>
+
+      <div class="sticky-actions">
+        <button id="btn-classify" class="btn primary big">Classify</button>
+        <button id="btn-reset" class="btn ghost">New child</button>
+      </div>
+
+      <div id="results" hidden></div>
+    </section>
+
+    <section id="tab-history" class="tabpane" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Visits on this device</h2></div>
+        <p class="hint">Stored only in this browser. No names or phone numbers are collected.</p>
+        <div class="row"><button id="btn-export" class="btn">Export CSV for monthly report</button><button id="btn-clear" class="btn ghost danger">Clear all</button></div>
+        <div id="queue-box"></div>
+        <ul id="history" class="history"></ul>
+      </div>
+    </section>
+
+    <section id="tab-about" class="tabpane" hidden>
+      <div class="card prose">
+        <h2>How Ndu works</h2>
+        <p><strong>Rules decide, AI explains.</strong> Every classification comes from a deterministic implementation of the WHO IMCI Chart Booklet (2014) for children aged 2 months up to 5 years: general danger signs, cough or difficult breathing, diarrhoea and dehydration, fever in a high malaria-risk area, and acute malnutrition. The rules are open source and unit-tested.</p>
+        <p><strong>Hybrid AI through Firebase AI Logic.</strong></p>
+        <ul>
+          <li><b>Note to findings</b> runs on-device with Gemini Nano in Chrome when available (private, free, works with no network) and falls back to the cloud when it is not. Output is constrained to a JSON schema and shown as suggestions for the worker to confirm.</li>
+          <li><b>Caregiver advice in English</b> runs on-device first.</li>
+          <li><b>Advice in Pidgin, Hausa, Yoruba or Igbo</b> is routed to a cloud Gemini model, because the on-device model targets a small set of languages. Offline, the request is queued and sent when the network returns, and English advice is shown immediately.</li>
+          <li>The status chips show which engine answered each request.</li>
+        </ul>
+        <p><strong>Privacy.</strong> Visits are stored only on this device. No names or phone numbers are collected.</p>
+        <p class="warn">Ndu is decision support for trained health workers. It does not replace clinical judgement, national guidelines or supervision. Drug choices and doses must follow your national protocol and chart booklet.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">Ndu means "life" in Igbo · Open source (Apache-2.0) · Decision support only</footer>
+
+  <dialog id="timer-dlg">
+    <h3>Count breaths for 60 seconds</h3>
+    <p class="hint">Start when the child is calm. Tap the big button on every breath, or just count and type the number.</p>
+    <div class="timer"><span id="timer-left">60</span><small>seconds</small></div>
+    <button id="tap" class="btn tapbtn">Tap per breath<br><b id="tap-count">0</b></button>
+    <div class="row"><button id="timer-start" class="btn primary">Start</button><button id="timer-use" class="btn">Use count</button><button id="timer-close" class="btn ghost">Close</button></div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

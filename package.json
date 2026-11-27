@@ -1,0 +1,23 @@
+{
+  "name": "ndu-triage",
+  "version": "1.0.0",
+  "description": "Ndu: offline-first IMCI triage co-pilot for community health workers, built on Firebase AI Logic hybrid inference",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.mjs",
+    "deploy:bundle": "node deploy/bundle-worker.mjs"
+  },
+  "keywords": [],
+  "author": "Chisom Umeh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "private": true
+}

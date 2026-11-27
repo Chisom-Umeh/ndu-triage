@@ -1,0 +1,9 @@
+{
+  "firebase": {
+    "apiKey": "YOUR_WEB_API_KEY",
+    "authDomain": "YOUR_PROJECT.firebaseapp.com",
+    "projectId": "YOUR_PROJECT",
+    "appId": "1:000000000000:web:0000000000000000"
+  },
+  "recaptchaEnterpriseSiteKey": "YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY"
+}

@@ -1,0 +1,1 @@
+{ "name": "Ndu – Offline IMCI co-pilot", "short_name": "Ndu", "start_url": "/", "display": "standalone", "background_color": "#f5f7f4", "theme_color": "#0f3d2e", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
